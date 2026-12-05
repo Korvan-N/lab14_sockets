@@ -42,14 +42,23 @@ char timebuf[BUFLEN];
 int accounts[] = {123, 456};
 float balances[] = {100.00, 1395.02};
 
+FILE* fp;
+
 
 int server_init();
-char** transact(int action, float* currentamount, float transaction);
+void transact(int action, float transaction, float* currentamount, char* outbuf);
 
 int main (void)
 {
   char line[MAX];
   server_init();
+
+  fp = fopen("logfile.csv","w"); //open logfile
+  if(fp == NULL){
+    perror("file pointer");
+    exit(1);
+  }
+
   while (1) //Try to accept a client request
   {
     printf("server: accepting new connection ...\n");
@@ -66,16 +75,15 @@ int main (void)
     stage = 0;
     while(1)
     {
+      write(csock, outbuf, strlen(outbuf));
+      n = read(csock, line, MAX); //get client input
+      line[n-1] = '\0';
+      if (n == 0){
+        printf("exiting...\n");
+        return 0;
+      }
       if(stage == 0){ // stage 0: choose an account
-        write(csock, outbuf, strlen(outbuf));
-        n = read(csock, line, MAX); //get client input
-        line[n] = '\0';
-        if (n == 0)
-        {
-          printf("server client died, server loops\n");
-          close(csock);
-          break;
-        }
+        
         
         for(int i = 0; i < sizeof(accounts)/sizeof(accounts[0]); i++){ //loop thru each available account
           if(accounts[i] == atoi(line)){
@@ -93,15 +101,6 @@ int main (void)
 
 
       if(stage == 1){ //stage 1: withdraw deposit stage
-        write(csock, outbuf, strlen(outbuf));
-        n = read(csock, line, MAX); //get client input
-        line[n] = '\0';
-        if (n == 0)
-        {
-          printf("server client died, server loops\n");
-          close(csock);
-          break;
-        }
         char optionbuf[BUFLEN];
         double transaction;
         arg1 = strtok(line, " "); //arg 1
@@ -109,10 +108,10 @@ int main (void)
         if(arg2 != NULL){ //2 arguments
           strcpy(optionbuf,arg1); //get deposit/withdraw option
           if(strcmp(optionbuf, "withdraw") == 0 && (transaction = atof(arg2)) >= 0 && transaction <= amnt){ //verify withdraw input
-            strcpy(outbuf, *transact(1, &amnt, transaction)); //complete withdraw
+            transact(1, transaction, &amnt, outbuf); //complete withdraw
           }
           else if(strcmp(optionbuf, "deposit") == 0 && (transaction = atof(arg2)) >= 0){ //verify deposit input
-            strcpy(outbuf, *transact(0, &amnt, transaction)); //complete deposit
+            transact(0, transaction, &amnt, outbuf); //complete deposit
           }
           else{ //bad inputs then reprompt
             strcpy(outbuf, "Enter command(withdraw <amount>, deposit <amount>, balance, exit):"); 
@@ -122,10 +121,6 @@ int main (void)
           strcpy(optionbuf, arg1);
           if(strcmp(optionbuf, "balance") == 0){
             sprintf(outbuf, "Balance: $%.02f\nEnter command(withdraw <amount>, deposit <amount>, balance, exit):", amnt);
-          }
-          else if(strcmp(optionbuf, "exit") == 0){
-            close(csock);
-            return 0;
           }
         }
         else{ //if no/bad input then re-prompt
@@ -160,14 +155,13 @@ int server_init()
   printf("server init done\n");
 }
 
-char** transact(int action, float* currentamount, float transaction){ //inputs already checked by caller
-  char** ret;
+void transact(int action, float transaction, float* currentamount, char* outbuf){ //inputs already checked by caller
   char* op = action == 0 ? "Deposit" : "Withdraw"; //print deposit or withdraw based on input
   *currentamount = action == 0 ? *currentamount + transaction : *currentamount - transaction; //if action == 0 deposit, so add else subtract
-  sprintf(*ret, "%s of $%.02f successful. New balance: $%.02f\nEnter command(withdraw <amount>, deposit <amount>, balance, exit): ", op, transaction, amnt);
+  sprintf(outbuf, "%s of $%.02f successful. New balance: $%.02f\nEnter command(withdraw <amount>, deposit <amount>, balance, exit): ", op, transaction, amnt);
   time(&timevar);
   info = localtime(&timevar); //update time
   strftime(timebuf, BUFLEN, "%a %b %d %H:%M:%S %Y", info); // day month year hour:minute:second year
   printf("%s\n - Account: %d - %s of $%.02f successful. New balance: $%.02f\n", timebuf, accountnum, op, transaction, amnt);
-  return ret;
+  fprintf(fp, "%s\n - Account: %d - %s of $%.02f successful. New balance: $%.02f\n", timebuf, accountnum, op, transaction, amnt);
 }
