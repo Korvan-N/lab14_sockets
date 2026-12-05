@@ -1,7 +1,7 @@
 /**********************************************
 *  Filename: TCP Client.c
 *  Description: Basic TCP comms
-*  Author: Bob Turney
+*  Author: korvan nameni
 *  Date: 3/7/2024
 *  Note: gcc -o Client Client.c
 *        ./Client
@@ -17,7 +17,7 @@
 #include <arpa/inet.h>
 #include <unistd.h>
 // define some constants 
-#define MAX 256
+#define MAX 255
 #define SERVER_HOST "localhost"
 #define SERVER_IP "127.0.0.1" //"127.0.0.1" $hostname -I
 #define BUFLEN 256
@@ -34,18 +34,17 @@ int main (void)
   int n;
   char line[MAX], ans[MAX];
   client_init();
-  while (strcmp(line,"quit")) // processing loop
+  while (strcmp(line,"exit")) // processing loop
   {
-    printf("input a line\n");
+    n = read(sock, ans, MAX);
+    ans[n] = '\0';
+    printf("%s", ans);
     bzero(line, MAX);
     fgets(line, MAX, stdin);
     line[strlen(line)-1] = 0; //remove the \n
     n = write(sock, line, MAX);
-    printf("client wrote %s\n", line);
-    n = read(sock, ans, MAX);
-    printf("client read %s\n", ans);
   }
-  
+  printf("exiting...\n");
   return 0;
 }
 
