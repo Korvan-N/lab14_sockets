@@ -40,7 +40,7 @@ time_t timevar;
 struct tm* info;
 char timebuf[BUFLEN];
 int accounts[] = {123, 456};
-float balances[] = {100.00, 1395.02};
+float balances[] = {1000.00, 1395.02};
 
 FILE* fp;
 
