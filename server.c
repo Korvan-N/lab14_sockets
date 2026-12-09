@@ -1,11 +1,9 @@
 /**********************************************
-*  Filename: TCP Server.c
-*  Description: Basic TCP comms
+*  Filename: server.c
+*  Description: bank utilizing TCP
 *  Author: korvan nameni
-*  Date: 3/7/2024
-*  Note: gcc -o Server Server.c
-*        ./Client
-*        ./Server
+*  Date: 12/8/2026
+*  Note: gcc -o server server.c
 ***********************************************/  
 #include <stdio.h>
 #include <stdlib.h>
